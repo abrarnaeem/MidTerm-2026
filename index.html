@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Post-Production V — Midterm Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #080D16;
+    --bg2:       #0D1520;
+    --orange:    #C84010;
+    --orange-lt: #E8762A;
+    --blue:      #1A3A5A;
+    --blue-lt:   #2A5A8A;
+    --white:     #F0F4F8;
+    --grey:      #8A9AAA;
+    --rule:      #1E2E3E;
+    --correct:   #2A7A4A;
+    --wrong:     #8A1A1A;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; top: -20%; right: -10%;
+    width: 60vw; height: 70vh;
+    background: radial-gradient(ellipse, rgba(200,64,16,0.18) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed; bottom: -10%; left: -10%;
+    width: 50vw; height: 60vh;
+    background: radial-gradient(ellipse, rgba(26,58,90,0.35) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, var(--orange), var(--orange-lt));
+    z-index: 100;
+  }
+  header {
+    position: relative; z-index: 1;
+    padding: 3rem 2rem 2rem;
+    max-width: 780px; margin: 0 auto;
+    border-bottom: 1px solid var(--rule);
+  }
+  .inst-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem; letter-spacing: 0.2em;
+    color: var(--grey); text-transform: uppercase; margin-bottom: 0.8rem;
+  }
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 900;
+    line-height: 1.1; color: var(--white); margin-bottom: 0.5rem;
+  }
+  h1 span { color: var(--orange); }
+
+  /* Timer */
+  #timer-wrap {
+    position: fixed; top: 1.2rem; right: 1.5rem; z-index: 100;
+    display: flex; align-items: center; gap: 0.5rem;
+    background: var(--bg2); border: 1px solid var(--rule);
+    padding: 0.5rem 1rem; border-radius: 4px;
+  }
+  #timer-wrap.hidden { display: none; }
+  .t-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem; color: var(--grey);
+    letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  #timer-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.1rem; font-weight: 500;
+    color: var(--orange-lt); min-width: 4ch;
+  }
+  #timer-display.urgent { color: #FF4A1A; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  /* Name screen */
+  #name-screen {
+    position: relative; z-index: 1;
+    max-width: 480px; margin: 4rem auto;
+    padding: 2.5rem;
+    background: var(--bg2); border: 1px solid var(--rule);
+    border-top: 3px solid var(--orange);
+  }
+  #name-screen h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem; margin-bottom: 0.5rem;
+  }
+  #name-screen p { color: var(--grey); font-size: 0.9rem; margin-bottom: 1.5rem; }
+  .field-group { text-align: left; margin-bottom: 1rem; }
+  .field-group label {
+    display: block; font-family: 'DM Mono', monospace;
+    font-size: 0.65rem; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--grey); margin-bottom: 0.4rem;
+  }
+  .field-group input {
+    width: 100%; padding: 0.75rem 1rem;
+    background: var(--bg); border: 1px solid var(--rule);
+    color: var(--white); font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem; outline: none; transition: border-color 0.2s;
+  }
+  .field-group input:focus { border-color: var(--orange); }
+  .btn-start {
+    width: 100%; padding: 0.9rem;
+    background: var(--orange); color: var(--white);
+    border: none; font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem; font-weight: 600;
+    letter-spacing: 0.05em; cursor: pointer;
+    transition: background 0.2s, transform 0.1s; margin-top: 0.5rem;
+  }
+  .btn-start:hover { background: var(--orange-lt); }
+  .btn-start:active { transform: scale(0.98); }
+
+  /* Quiz */
+  #quiz-screen { display: none; }
+  #results-screen { display: none; }
+  .quiz-wrap {
+    position: relative; z-index: 1;
+    max-width: 780px; margin: 0 auto; padding: 2rem;
+  }
+  .progress-bar-wrap { height: 3px; background: var(--rule); margin-bottom: 2rem; }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--orange), var(--orange-lt));
+    transition: width 0.4s ease;
+  }
+  .q-card {
+    background: var(--bg2); border: 1px solid var(--rule);
+    border-left: 3px solid var(--orange);
+    padding: 2rem; margin-bottom: 1.5rem;
+    animation: fadeSlide 0.3s ease;
+  }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .q-number {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem; letter-spacing: 0.2em;
+    color: var(--orange); text-transform: uppercase; margin-bottom: 0.8rem;
+  }
+  .q-text {
+    font-size: 1.05rem; font-weight: 500;
+    line-height: 1.6; color: var(--white); margin-bottom: 1.5rem;
+  }
+  .options { display: flex; flex-direction: column; gap: 0.6rem; }
+  .opt {
+    display: flex; align-items: flex-start; gap: 1rem;
+    padding: 0.85rem 1rem;
+    background: var(--bg); border: 1px solid var(--rule);
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    user-select: none;
+  }
+  .opt:hover { border-color: var(--blue-lt); background: rgba(26,58,90,0.3); }
+  .opt.selected { border-color: var(--orange); background: rgba(200,64,16,0.12); }
+  .opt-label {
+    font-family: 'DM Mono', monospace; font-size: 0.8rem; font-weight: 500;
+    color: var(--orange); min-width: 1.2rem; padding-top: 0.05rem;
+  }
+  .opt-text { font-size: 0.95rem; line-height: 1.5; color: var(--white); }
+  .nav-row {
+    display: flex; justify-content: space-between;
+    align-items: center; margin-top: 1.5rem; gap: 1rem;
+  }
+  .btn-nav {
+    padding: 0.75rem 1.8rem;
+    background: transparent; border: 1px solid var(--rule);
+    color: var(--grey); font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-nav:hover { border-color: var(--grey); color: var(--white); }
+  .btn-nav.primary {
+    background: var(--orange); border-color: var(--orange);
+    color: var(--white); font-weight: 600;
+  }
+  .btn-nav.primary:hover { background: var(--orange-lt); border-color: var(--orange-lt); }
+  .btn-nav:disabled { opacity: 0.3; cursor: not-allowed; }
+  .q-counter { font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--grey); }
+  .unanswered-warn {
+    font-size: 0.82rem; color: #E8762A;
+    font-style: italic; text-align: center; margin-top: 0.5rem;
+  }
+  .hidden { display: none !important; }
+
+  /* Submitting overlay */
+  #submitting-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(8,13,22,0.92);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1rem;
+  }
+  #submitting-overlay.hidden { display: none; }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--rule);
+    border-top-color: var(--orange);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #submitting-overlay p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem; color: var(--grey); letter-spacing: 0.1em;
+  }
+
+  /* Results */
+  .results-wrap {
+    position: relative; z-index: 1;
+    max-width: 780px; margin: 0 auto; padding: 2rem;
+  }
+  .score-hero {
+    background: var(--bg2); border: 1px solid var(--rule);
+    border-top: 3px solid var(--orange);
+    padding: 2.5rem; text-align: center; margin-bottom: 2rem;
+  }
+  .score-hero .student-name {
+    font-family: 'DM Mono', monospace; font-size: 0.7rem;
+    color: var(--grey); letter-spacing: 0.15em;
+    text-transform: uppercase; margin-bottom: 0.5rem;
+  }
+  .score-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 4.5rem; font-weight: 900; line-height: 1; color: var(--orange);
+  }
+  .score-number span { font-size: 2rem; color: var(--grey); }
+  .score-label { font-size: 0.9rem; color: var(--grey); margin-top: 0.5rem; margin-bottom: 1rem; }
+  .score-bar-wrap { height: 6px; background: var(--rule); max-width: 300px; margin: 0 auto 1rem; }
+  .score-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--orange), var(--orange-lt));
+    transition: width 1s ease;
+  }
+  .grade-badge {
+    display: inline-block; padding: 0.3rem 1rem;
+    background: rgba(200,64,16,0.15); border: 1px solid var(--orange);
+    font-family: 'DM Mono', monospace; font-size: 0.75rem;
+    letter-spacing: 0.1em; color: var(--orange-lt); text-transform: uppercase;
+  }
+  .submit-status {
+    margin-top: 1rem; font-size: 0.8rem;
+    font-family: 'DM Mono', monospace; letter-spacing: 0.05em;
+  }
+  .submit-status.ok { color: #4ABA7A; }
+  .submit-status.err { color: #BA4A4A; }
+
+  .review-title {
+    font-family: 'DM Mono', monospace; font-size: 0.65rem;
+    letter-spacing: 0.2em; color: var(--orange);
+    text-transform: uppercase; margin-bottom: 1rem;
+  }
+  .review-card {
+    background: var(--bg2); border: 1px solid var(--rule);
+    padding: 1.2rem 1.5rem; margin-bottom: 0.75rem;
+  }
+  .review-card.r-correct { border-left: 3px solid var(--correct); }
+  .review-card.r-wrong   { border-left: 3px solid var(--wrong); }
+  .review-card .r-q {
+    font-size: 0.9rem; font-weight: 500;
+    color: var(--white); margin-bottom: 0.6rem; line-height: 1.5;
+  }
+  .review-row { display: flex; gap: 2rem; flex-wrap: wrap; font-size: 0.82rem; }
+  .r-label {
+    font-family: 'DM Mono', monospace; font-size: 0.65rem;
+    color: var(--grey); text-transform: uppercase;
+    letter-spacing: 0.1em; margin-bottom: 0.2rem;
+  }
+  .r-ans-correct { color: #4ABA7A; font-weight: 600; }
+  .r-ans-wrong   { color: #BA4A4A; font-weight: 600; }
+  .r-ans-right   { color: #4ABA7A; font-weight: 600; }
+  .btn-retry {
+    display: block; width: 100%; max-width: 300px;
+    margin: 2rem auto 3rem;
+    padding: 0.9rem;
+    background: transparent; border: 1px solid var(--orange);
+    color: var(--orange); font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    letter-spacing: 0.05em; transition: all 0.2s;
+  }
+  .btn-retry:hover { background: var(--orange); color: var(--white); }
+</style>
+</head>
+<body>
+
+<div class="topbar"></div>
+
+<!-- Submitting overlay -->
+<div id="submitting-overlay" class="hidden">
+  <div class="spinner"></div>
+  <p>Submitting your paper...</p>
+</div>
+
+<!-- Timer -->
+<div id="timer-wrap" class="hidden">
+  <span class="t-label">Time</span>
+  <span id="timer-display">30:00</span>
+</div>
+
+<!-- ── NAME SCREEN ── -->
+<div id="name-screen">
+  <header style="border:none;padding:0;margin-bottom:1.5rem;text-align:left;">
+    <div class="inst-label">NCA Lahore · Advanced Post-Production V</div>
+    <h1>Midterm <span>Quiz</span></h1>
+  </header>
+  <p>W01–W02 · Color Science &amp; Grading · 15 Questions · 30 Marks · 60 Minutes</p>
+  <br>
+  <div class="field-group">
+    <label>Your Full Name</label>
+    <input type="text" id="input-name" placeholder="e.g. Sara Ahmed" autocomplete="off">
+  </div>
+  <div class="field-group">
+    <label>Roll Number</label>
+    <input type="text" id="input-roll" placeholder="e.g. 2022-BFA-045" autocomplete="off">
+  </div>
+  <button class="btn-start" onclick="startQuiz()">Begin Exam →</button>
+</div>
+
+<!-- ── QUIZ SCREEN ── -->
+<div id="quiz-screen">
+  <div class="quiz-wrap">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div id="q-container"></div>
+    <div id="unanswered-warn" class="unanswered-warn hidden">Please select an answer before continuing.</div>
+    <div class="nav-row">
+      <button class="btn-nav" id="btn-prev" onclick="prevQ()" disabled>← Prev</button>
+      <span class="q-counter" id="q-counter">1 / 15</span>
+      <button class="btn-nav primary" id="btn-next" onclick="nextQ()">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── RESULTS SCREEN ── -->
+<div id="results-screen">
+  <div style="position:relative;z-index:1;max-width:480px;margin:6rem auto;padding:2.5rem;background:var(--bg2);border:1px solid var(--rule);border-top:3px solid var(--orange);text-align:center;">
+    <div style="font-size:2.5rem;margin-bottom:1rem;">✓</div>
+    <div style="font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:900;color:var(--white);margin-bottom:0.75rem;">Paper Submitted</div>
+    <div style="font-size:0.95rem;color:var(--grey);line-height:1.6;margin-bottom:1.5rem;">Your answers have been recorded.<br>You may close this window.</div>
+    <div class="submit-status" id="submit-status"></div>
+  </div>
+</div>
+
+<script>
+// ── PASTE YOUR GOOGLE APPS SCRIPT URL HERE ──────────────────────
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxNXu2FK9KZn-e1DOpwMt0haq_K_atAvT7VOeDkcovjSN2hHXdEwYA17eeJ_Zg69Nuw/exec";
+// ────────────────────────────────────────────────────────────────
+
+const TOTAL_TIME = 60 * 60; // 60 minutes
+const LABELS = ['A','B','C','D'];
+
+const QUESTION_BANK = [
+  { q: "Which color space is used as DaVinci Resolve's internal processing space in a fully configured RCM pipeline?", opts: ["Rec.709","DaVinci Wide Gamut","sRGB","ACES AP0"], ans: 1 },
+  { q: "What does the waveform monitor primarily help you evaluate?", opts: ["Hue distribution across the image","Skin tone accuracy","Luminance levels and clipping","Color temperature of the light source"], ans: 2 },
+  { q: "In RCM, what is the purpose of the Input Color Space setting?", opts: ["To define how the final output is delivered","To tell Resolve how to interpret the incoming footage's color encoding","To set the monitor's calibration profile","To apply a creative LUT to all clips"], ans: 1 },
+  { q: "A correctly exposed and balanced image with no creative treatment is called:", opts: ["A creative look","A technical grade","A film emulation","A LUT pass"], ans: 1 },
+  { q: "On the vectorscope, where should skin tones ideally fall?", opts: ["Along the blue axis","At the center of the scope","Along the skin tone line between the red and yellow markers","At maximum saturation"], ans: 2 },
+  { q: "Which of the following best describes gamma in digital imaging?", opts: ["The range of colors a display can reproduce","The relationship between the encoded signal values and displayed brightness","The number of bits used to store color information","The white balance setting applied in-camera"], ans: 1 },
+  { q: "What is the correct node order when applying a creative LUT in DaVinci Resolve?", opts: ["Creative LUT → Technical grade → Film emulation","Film emulation → Creative LUT → Technical grade","Technical grade → Creative LUT → Film emulation","Creative LUT → Film emulation → Technical grade"], ans: 2 },
+  { q: "Log-encoded footage appears flat and desaturated because:", opts: ["It has been incorrectly white balanced","It preserves a wide dynamic range by compressing highlights and shadows into the signal","The camera sensor is under-performing","It has already had a LUT applied"], ans: 1 },
+  { q: "In DaVinci Resolve's RCM pipeline, the Output Color Space should be set to match:", opts: ["The camera's native color space","The project's timeline resolution","The display or delivery format being targeted","The colorist's personal preference"], ans: 2 },
+  { q: "The Parade scope is most useful for:", opts: ["Checking overall brightness levels","Identifying color casts by comparing R, G, and B channels separately","Measuring saturation across the image","Evaluating motion blur"], ans: 1 },
+  { q: "What does bit depth refer to in digital video?", opts: ["The frame rate of the captured footage","The number of tonal steps available to represent color and luminance information","The compression ratio applied during encoding","The physical size of the camera sensor"], ans: 1 },
+  { q: "Which statement about color temperature is correct?", opts: ["Higher color temperatures appear warmer and more orange","Lower color temperatures appear cooler and more blue","Higher color temperatures appear cooler and more blue","Color temperature has no effect on the appearance of white objects"], ans: 2 },
+  { q: "In a properly configured RCM workflow, where does color management happen?", opts: ["Only in the Deliver page","Automatically at input, throughout the timeline, and at output","Only when a LUT is manually applied to a clip","Only in the node graph of the Color page"], ans: 1 },
+  { q: "A colorist notices the RGB channels on the Parade scope are not aligned at equal levels in the shadows. This most likely indicates:", opts: ["The footage is correctly balanced","A color cast in the shadows that needs to be corrected","The clip is overexposed","The monitor is uncalibrated and can be ignored"], ans: 1 },
+  { q: "Film emulation nodes should always be placed:", opts: ["Before the technical grade as a starting point","Immediately after the input CST","At the very end of the node graph as the final step","Before any creative LUT is applied"], ans: 2 }
+];
+
+// ── Shuffle helper ───────────────────────────────────────────────
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ── Build randomised question set at start ───────────────────────
+// Each question gets shuffled options; we track which shuffled index = correct
+function buildQuestions() {
+  return shuffle(QUESTION_BANK).map(q => {
+    const correctText = q.opts[q.ans];
+    const shuffledOpts = shuffle(q.opts);
+    const newAns = shuffledOpts.indexOf(correctText);
+    return { q: q.q, opts: shuffledOpts, ans: newAns };
+  });
+}
+
+let QUESTIONS = [];
+let studentName = '', studentRoll = '';
+let currentQ = 0;
+let answers = [];
+let timerInterval = null;
+let timeLeft = TOTAL_TIME;
+let startTime = null;
+let tabSwitches = 0;
+let submitted = false;
+
+// ── Tab switch detection ─────────────────────────────────────────
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && startTime && !submitted) {
+    tabSwitches++;
+    // Log to sheet on next submission
+  }
+});
+
+function startQuiz() {
+  const nameVal = document.getElementById('input-name').value.trim();
+  const rollVal = document.getElementById('input-roll').value.trim();
+  if (!nameVal || !rollVal) { alert('Please enter your name and roll number.'); return; }
+  studentName = nameVal;
+  studentRoll = rollVal;
+  startTime = Date.now();
+  QUESTIONS = buildQuestions();
+  answers = new Array(QUESTIONS.length).fill(null);
+
+  document.getElementById('name-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  document.getElementById('timer-wrap').classList.remove('hidden');
+  renderQuestion();
+  startTimer();
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) { clearInterval(timerInterval); submitQuiz(true); }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timeLeft / 60), s = timeLeft % 60;
+  const d = document.getElementById('timer-display');
+  d.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  if (timeLeft <= 300) d.classList.add('urgent'); // last 5 min
+  else d.classList.remove('urgent');
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[currentQ];
+  document.getElementById('unanswered-warn').classList.add('hidden');
+  document.getElementById('q-container').innerHTML = `
+    <div class="q-card">
+      <div class="q-number">Question ${currentQ + 1} of ${QUESTIONS.length} &nbsp;·&nbsp; 2 Marks</div>
+      <div class="q-text">${q.q}</div>
+      <div class="options">
+        ${q.opts.map((opt, i) => `
+          <div class="opt ${answers[currentQ] === i ? 'selected' : ''}" onclick="selectAnswer(${i})">
+            <span class="opt-label">${LABELS[i]}</span>
+            <span class="opt-text">${opt}</span>
+          </div>`).join('')}
+      </div>
+    </div>`;
+
+  const pct = ((currentQ + 1) / QUESTIONS.length) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('q-counter').textContent = `${currentQ + 1} / ${QUESTIONS.length}`;
+
+  // No back navigation — prev button always hidden/disabled
+  document.getElementById('btn-prev').style.display = 'none';
+
+  const btnNext = document.getElementById('btn-next');
+  if (currentQ === QUESTIONS.length - 1) {
+    btnNext.textContent = 'Submit →';
+    btnNext.onclick = () => submitQuiz(false);
+  } else {
+    btnNext.textContent = 'Next →';
+    btnNext.onclick = nextQ;
+  }
+}
+
+function selectAnswer(idx) {
+  answers[currentQ] = idx;
+  document.querySelectorAll('.opt').forEach((el, i) => el.classList.toggle('selected', i === idx));
+  document.getElementById('unanswered-warn').classList.add('hidden');
+}
+
+function nextQ() {
+  if (answers[currentQ] === null) {
+    document.getElementById('unanswered-warn').classList.remove('hidden');
+    return;
+  }
+  if (currentQ < QUESTIONS.length - 1) { currentQ++; renderQuestion(); }
+}
+
+function submitQuiz(auto) {
+  if (submitted) return;
+  if (!auto) {
+    const unanswered = answers.filter(a => a === null).length;
+    if (unanswered > 0 && !confirm(`You have ${unanswered} unanswered question(s). Submit anyway?`)) return;
+  }
+  submitted = true;
+  clearInterval(timerInterval);
+  showResults();
+}
+
+function showResults() {
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('timer-wrap').classList.add('hidden');
+  document.getElementById('results-screen').style.display = 'block';
+
+  let correct = 0;
+  const answerDetails = QUESTIONS.map((q, i) => {
+    const isCorrect = answers[i] === q.ans;
+    if (isCorrect) correct++;
+    return {
+      given: answers[i] !== null ? `${LABELS[answers[i]]}. ${q.opts[answers[i]]}` : 'Not answered',
+      correct: isCorrect
+    };
+  });
+
+  const marks = correct * 2;
+  const elapsed = Math.round((Date.now() - startTime) / 1000);
+  const mins = Math.floor(elapsed / 60), secs = elapsed % 60;
+  const timeTaken = `${mins}m ${secs}s`;
+
+  submitToSheets({
+    name: studentName, roll: studentRoll,
+    score: marks, correct, timeTaken,
+    tabSwitches,
+    answers: answerDetails
+  });
+}
+
+async function submitToSheets(payload) {
+  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL === "PASTE_YOUR_APPS_SCRIPT_URL_HERE") {
+    document.getElementById('submit-status').textContent = '⚠ Backend not configured yet.';
+    document.getElementById('submit-status').className = 'submit-status err';
+    return;
+  }
+  document.getElementById('submitting-overlay').classList.remove('hidden');
+  try {
+    await fetch(APPS_SCRIPT_URL, {
+      method: 'POST', mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    document.getElementById('submit-status').textContent = '✓ Paper submitted successfully.';
+    document.getElementById('submit-status').className = 'submit-status ok';
+  } catch (err) {
+    document.getElementById('submit-status').textContent = '✗ Submission failed — please screenshot your results.';
+    document.getElementById('submit-status').className = 'submit-status err';
+  } finally {
+    document.getElementById('submitting-overlay').classList.add('hidden');
+  }
+}
+
+// Retake disabled — exam is one attempt only
+function retryQuiz() { /* disabled */ }
+</script>
+</body>
+</html>
